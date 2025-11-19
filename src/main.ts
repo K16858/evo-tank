@@ -10,6 +10,7 @@ const FISH_ENERGY = 100;
 const BASE_COST = 0.1;
 const WALL_DISTANCE = 50;
 const EAT_DISTANCE = 10;
+const MAX_AGE = 2000;
 
 const FOOD_COUNT = 50;
 const FOOD_DETECTION = 100;
@@ -190,7 +191,7 @@ class Fish {
   }
 
   isAlive() {
-    return this.energy > 0;
+    return this.energy > 0 && this.age < MAX_AGE;
   }
 }
 
