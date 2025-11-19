@@ -62,10 +62,21 @@ class Fish {
   }
 
   draw(ctx: CanvasRenderingContext2D) {
+    const angle = Math.atan2(this.vel.y, this.vel.x);
+    
+    ctx.save();
+    ctx.translate(this.pos.x, this.pos.y);
+    ctx.rotate(angle);
+
     ctx.fillStyle = this.energy > 50 ? '#4fc3f7' : '#ff6b6b';
     ctx.beginPath();
-    ctx.arc(this.pos.x, this.pos.y, FISH_SIZE, 0, Math.PI * 2);
+    ctx.moveTo(FISH_SIZE * 2, 0);
+    ctx.lineTo(-FISH_SIZE, FISH_SIZE);
+    ctx.lineTo(-FISH_SIZE, -FISH_SIZE);
+    ctx.closePath();
     ctx.fill();
+
+    ctx.restore();
 
     // エネルギーバー
     ctx.fillStyle = '#fff';
