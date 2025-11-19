@@ -40,6 +40,7 @@ class Fish {
   energy: number;
   maxEnergy: number;
   speed: number;
+  age: number;
 
   constructor(x: number, y: number, energy: number = FISH_ENERGY, speed: number = FISH_SPEED) {
     this.pos = new Vector(x, y);
@@ -48,6 +49,7 @@ class Fish {
     this.energy = energy;
     this.maxEnergy = energy;
     this.speed = speed;
+    this.age = 0;
   }
 
   getMetabolism(): number {
@@ -117,6 +119,7 @@ class Fish {
     this.acc.mult(0);
 
     this.energy -= this.getMetabolism();
+    this.age++;
   }
 
   tryEat(foods: Food[]): Food | null {
