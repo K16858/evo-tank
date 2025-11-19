@@ -66,6 +66,12 @@ class Fish {
     ctx.beginPath();
     ctx.arc(this.pos.x, this.pos.y, FISH_SIZE, 0, Math.PI * 2);
     ctx.fill();
+
+    // エネルギーバー
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(this.pos.x - 10, this.pos.y - 15, 20, 3);
+    ctx.fillStyle = '#4caf50';
+    ctx.fillRect(this.pos.x - 10, this.pos.y - 15, (this.energy / FISH_ENERGY) * 20, 3);
   }
 
   isAlive() {
