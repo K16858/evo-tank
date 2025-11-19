@@ -10,6 +10,8 @@ const FISH_ENERGY = 100;
 const BASE_COST = 0.1;
 const WALL_DISTANCE = 50;
 
+const FOOD_COUNT = 50;
+
 // Foodクラス
 class Food {
   pos: Vector;
@@ -119,11 +121,18 @@ for (let i = 0; i < FISH_COUNT; i++) {
   fishes.push(new Fish(Math.random() * WIDTH, Math.random() * HEIGHT));
 }
 
+let foods: Food[] = [];
+for (let i = 0; i < FOOD_COUNT; i++) {
+  foods.push(new Food(Math.random() * WIDTH, Math.random() * HEIGHT));
+}
+
 // メインループ
 function loop() {
   // 背景クリア
   ctx.fillStyle = '#0f3460';
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  foods.forEach(food => food.draw(ctx));
 
   // 魚の更新と描画
   fishes = fishes.filter(fish => fish.isAlive());
