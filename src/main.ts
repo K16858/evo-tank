@@ -38,12 +38,14 @@ class Fish {
   vel: Vector;
   acc: Vector;
   energy: number;
+  maxEnergy: number;
 
   constructor(x: number, y: number) {
     this.pos = new Vector(x, y);
     this.vel = Vector.random2D();
     this.acc = new Vector();
     this.energy = FISH_ENERGY;
+    this.maxEnergy = FISH_ENERGY;
   }
 
   applyForce(force: Vector) {
@@ -115,7 +117,10 @@ class Fish {
     for (const food of foods) {
       const dist = this.pos.copy().sub(food.pos).mag();
       if (dist < EAT_DISTANCE) {
-        this.energy += food.energy;
+        if (this.energy + food.energy <= this.maxEnergy) {
+          this.energy += food.energy;
+        }
+
         return food; // 食べたFoodを返す
       }
     }
