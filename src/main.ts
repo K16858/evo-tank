@@ -50,6 +50,10 @@ class Fish {
     this.speed = speed;
   }
 
+  getMetabolism(): number {
+    return BASE_COST + (this.speed * this.speed * 0.05);
+  }
+
   applyForce(force: Vector) {
     this.acc.add(force);
   }
@@ -112,7 +116,7 @@ class Fish {
     this.pos.add(this.vel);
     this.acc.mult(0);
 
-    this.energy -= BASE_COST;
+    this.energy -= this.getMetabolism();
   }
 
   tryEat(foods: Food[]): Food | null {
