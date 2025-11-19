@@ -310,7 +310,7 @@ function loop() {
   document.getElementById('population')!.textContent = fishes.length.toString();
   document.getElementById('totalBorn')!.textContent = totalBorn.toString();
   document.getElementById('maxGen')!.textContent = maxGen.toString();
-  document.getElementById('avgSpeed')!.textContent = avgSpeed.toString();
+  document.getElementById('avgSpeed')!.textContent = avgSpeed.toFixed(2);
 
   requestAnimationFrame(loop);
 }
