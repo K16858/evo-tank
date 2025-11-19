@@ -14,6 +14,13 @@ const EAT_DISTANCE = 10;
 const FOOD_COUNT = 50;
 const FOOD_DETECTION = 100;
 
+const REPRODUCE_ENERGY = 80;
+const REPRODUCE_COST = 40;
+const MIN_AGE_TO_REPRODUCE = 200;
+const MUTATION_RATE = 0.1;
+const SPEED_MIN = 1;
+const SPEED_MAX = 4;
+
 // Foodクラス
 class Food {
   pos: Vector;
@@ -41,8 +48,9 @@ class Fish {
   maxEnergy: number;
   speed: number;
   age: number;
+  generation: number;
 
-  constructor(x: number, y: number, energy: number = FISH_ENERGY, speed: number = FISH_SPEED) {
+  constructor(x: number, y: number, energy: number = FISH_ENERGY, speed: number = FISH_SPEED, generation: number = 0) {
     this.pos = new Vector(x, y);
     this.vel = Vector.random2D();
     this.acc = new Vector();
@@ -50,6 +58,27 @@ class Fish {
     this.maxEnergy = energy;
     this.speed = speed;
     this.age = 0;
+    this.generation = generation;
+  }
+
+  reproduce(): Fish | null {
+    if (this.energy < REPRODUCE_ENERGY || this.age < MIN_AGE_TO_REPRODUCE) {
+      return null;
+    }
+
+    this.energy -= REPRODUCE_COST;
+
+    // 親のスピードを継承 + 変異
+    let childSpeed = this.speed;
+    if (Math.random() < MUTATION_RATE) {
+      childSpeed += (Math.random() - 0.5) * 0.5; // ±0.25の変異
+      childSpeed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, childSpeed)); // 範囲制限
+    }
+
+    const childX = this.pos.x + (Math.random() - 0.5) * 50;
+    const childY = this.pos.y + (Math.random() - 0.5) * 50;
+
+    return new Fish(childX, childY, FISH_ENERGY, childSpeed, this.generation + 1);
   }
 
   getMetabolism(): number {
@@ -181,6 +210,8 @@ for (let i = 0; i < FOOD_COUNT; i++) {
   foods.push(new Food(Math.random() * WIDTH, Math.random() * HEIGHT));
 }
 
+let totalBorn = FISH_COUNT;
+
 // メインループ
 function loop() {
   // 背景クリア
@@ -191,6 +222,8 @@ function loop() {
 
   // Fishの更新と描画
   fishes = fishes.filter(fish => fish.isAlive());
+  const newFishes: Fish[] = [];
+
   fishes.forEach(fish => {
     fish.update(foods);
 
@@ -200,13 +233,26 @@ function loop() {
       foods.push(new Food(Math.random() * WIDTH, Math.random() * HEIGHT));
     }
 
+    const child = fish.reproduce();
+    if (child) {
+      newFishes.push(child);
+      totalBorn++;
+    }
+
     fish.draw(ctx);
   });
 
-  // 情報表示
+  fishes.push(...newFishes);
+
+  // 統計情報表示
+  const avgSpeed = fishes.length > 0 
+    ? (fishes.reduce((sum, f) => sum + f.speed, 0) / fishes.length).toFixed(2)
+    : '0.00';
+  const maxGen = fishes.length > 0 ? Math.max(...fishes.map(f => f.generation)) : 0;
+
   ctx.fillStyle = '#fff';
   ctx.font = '16px monospace';
-  ctx.fillText(`Fish: ${fishes.length}`, 10, 20);
+  ctx.fillText(`Fish: ${fishes.length} | Born: ${totalBorn} | Gen: ${maxGen} | Avg Speed: ${avgSpeed}`, 10, 20);
 
   requestAnimationFrame(loop);
 }
