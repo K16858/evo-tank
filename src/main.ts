@@ -173,7 +173,11 @@ class Fish {
     ctx.translate(this.pos.x, this.pos.y);
     ctx.rotate(angle);
 
-    ctx.fillStyle = this.energy > 50 ? '#4fc3f7' : '#ff6b6b';
+    const speedRatio = (this.speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN);
+    const r = Math.floor(255 * speedRatio);
+    const b = Math.floor(255 * (1 - speedRatio));
+    ctx.fillStyle = `rgb(${r}, 150, ${b})`;
+
     ctx.beginPath();
     ctx.moveTo(FISH_SIZE * 2, 0);
     ctx.lineTo(-FISH_SIZE, FISH_SIZE);
@@ -186,7 +190,7 @@ class Fish {
     // エネルギーバー
     ctx.fillStyle = '#fff';
     ctx.fillRect(this.pos.x - 10, this.pos.y - 15, 20, 3);
-    ctx.fillStyle = '#4caf50';
+    ctx.fillStyle = this.energy > this.maxEnergy * 0.3 ? '#4caf50' : '#f44336';
     ctx.fillRect(this.pos.x - 10, this.pos.y - 15, (this.energy / FISH_ENERGY) * 20, 3);
   }
 
