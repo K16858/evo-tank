@@ -9,6 +9,7 @@ const FISH_MAX_FORCE = 0.1;
 const FISH_ENERGY = 100;
 const BASE_COST = 0.1;
 const WALL_DISTANCE = 50;
+const EAT_DISTANCE = 10;
 
 const FOOD_COUNT = 50;
 const FOOD_DETECTION = 100;
@@ -110,6 +111,17 @@ class Fish {
     this.energy -= BASE_COST;
   }
 
+  tryEat(foods: Food[]): Food | null {
+    for (const food of foods) {
+      const dist = this.pos.copy().sub(food.pos).mag();
+      if (dist < EAT_DISTANCE) {
+        this.energy += food.energy;
+        return food; // 食べたFoodを返す
+      }
+    }
+    return null;
+  }
+
   draw(ctx: CanvasRenderingContext2D) {
     const angle = Math.atan2(this.vel.y, this.vel.x);
     
@@ -163,10 +175,17 @@ function loop() {
 
   foods.forEach(food => food.draw(ctx));
 
-  // 魚の更新と描画
+  // Fishの更新と描画
   fishes = fishes.filter(fish => fish.isAlive());
   fishes.forEach(fish => {
     fish.update(foods);
+
+    const eaten = fish.tryEat(foods);
+    if (eaten) {
+      foods = foods.filter(f => f !== eaten);
+      foods.push(new Food(Math.random() * WIDTH, Math.random() * HEIGHT));
+    }
+
     fish.draw(ctx);
   });
 
