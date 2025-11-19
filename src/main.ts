@@ -11,6 +11,7 @@ const BASE_COST = 0.1;
 const WALL_DISTANCE = 50;
 
 const FOOD_COUNT = 50;
+const FOOD_DETECTION = 100;
 
 // Foodクラス
 class Food {
@@ -48,6 +49,28 @@ class Fish {
     this.acc.add(force);
   }
 
+  seek(target: Vector) {
+    const desired = target.copy().sub(this.pos);
+    desired.normalize().mult(FISH_SPEED);
+    const steer = desired.sub(this.vel);
+    steer.limit(FISH_MAX_FORCE);
+    this.applyForce(steer);
+  }
+
+  findNearestFood(foods: Food[]): Food | null {
+    let nearest: Food | null = null;
+    let minDist = FOOD_DETECTION;
+
+    for (const food of foods) {
+      const dist = this.pos.copy().sub(food.pos).mag();
+      if (dist < minDist) {
+        minDist = dist;
+        nearest = food;
+      }
+    }
+    return nearest;
+  }
+
   wander() {
     const force = Vector.random2D().mult(0.1);
     this.applyForce(force);
@@ -69,8 +92,14 @@ class Fish {
     }
   }
 
-  update() {
-    this.wander();
+  update(foods: Food[]) {
+    const target = this.findNearestFood(foods);
+    if (target) {
+      this.seek(target.pos);
+    } else {
+      this.wander();
+    }
+
     this.wallAvoidance();
 
     this.vel.add(this.acc);
@@ -137,7 +166,7 @@ function loop() {
   // 魚の更新と描画
   fishes = fishes.filter(fish => fish.isAlive());
   fishes.forEach(fish => {
-    fish.update();
+    fish.update(foods);
     fish.draw(ctx);
   });
 
