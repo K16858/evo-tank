@@ -10,20 +10,87 @@
       padding: 20px;
       background: #1a1a2e;
       display: flex;
+      gap: 20px;
       justify-content: center;
-      align-items: center;
+      align-items: flex-start;
       min-height: 100vh;
-      font-family: sans-serif;
+      font-family: 'Courier New', monospace;
       color: #fff;
     }
     canvas {
       border: 2px solid #4fc3f7;
       background: #0f3460;
     }
+    .stats-panel {
+      width: 300px;
+      background: #16213e;
+      border: 2px solid #4fc3f7;
+      border-radius: 8px;
+      padding: 15px;
+    }
+    .stats-panel h2 {
+      margin: 0 0 15px 0;
+      color: #4fc3f7;
+      font-size: 18px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 8px 0;
+      padding: 5px;
+      background: #0f3460;
+      border-radius: 4px;
+    }
+    .stat-label {
+      color: #aaa;
+    }
+    .stat-value {
+      color: #4fc3f7;
+      font-weight: bold;
+    }
+    .graph {
+      width: 100%;
+      height: 150px;
+      background: #0f3460;
+      border-radius: 4px;
+      margin-top: 15px;
+      position: relative;
+      overflow: hidden;
+    }
+    .graph-title {
+      color: #aaa;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
   </style>
 </head>
 <body>
   <canvas id="canvas"></canvas>
+  <div class="stats-panel">
+    <h2>Statistics</h2>
+    <div class="stat-row">
+      <span class="stat-label">Population:</span>
+      <span class="stat-value" id="population">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Total Born:</span>
+      <span class="stat-value" id="totalBorn">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Max Generation:</span>
+      <span class="stat-value" id="maxGen">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Avg Speed:</span>
+      <span class="stat-value" id="avgSpeed">0.00</span>
+    </div>
+    
+    <div class="graph-title">Population History</div>
+    <canvas id="popGraph" class="graph"></canvas>
+    
+    <div class="graph-title" style="margin-top: 10px;">Average Speed History</div>
+    <canvas id="speedGraph" class="graph"></canvas>
+  </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
