@@ -1,5 +1,77 @@
+import { Vector } from './Vector';
+
 const WIDTH = 800;
 const HEIGHT = 600;
+const FISH_COUNT = 3;
+const FISH_SIZE = 5;
+const FISH_SPEED = 2;
+const FISH_MAX_FORCE = 0.1;
+const FISH_ENERGY = 100;
+const BASE_COST = 0.1;
+const WALL_DISTANCE = 50;
+
+// Fishクラス
+class Fish {
+  pos: Vector;
+  vel: Vector;
+  acc: Vector;
+  energy: number;
+
+  constructor(x: number, y: number) {
+    this.pos = new Vector(x, y);
+    this.vel = Vector.random2D();
+    this.acc = new Vector();
+    this.energy = FISH_ENERGY;
+  }
+
+  applyForce(force: Vector) {
+    this.acc.add(force);
+  }
+
+  wander() {
+    const force = Vector.random2D().mult(0.1);
+    this.applyForce(force);
+  }
+
+  wallAvoidance() {
+    const desired = new Vector();
+
+    if (this.pos.x < WALL_DISTANCE) desired.x = FISH_SPEED;
+    if (this.pos.x > WIDTH - WALL_DISTANCE) desired.x = -FISH_SPEED;
+    if (this.pos.y < WALL_DISTANCE) desired.y = FISH_SPEED;
+    if (this.pos.y > HEIGHT - WALL_DISTANCE) desired.y = -FISH_SPEED;
+
+    if (desired.mag() > 0) {
+      desired.normalize().mult(FISH_SPEED);
+      const steer = desired.sub(this.vel);
+      steer.limit(FISH_MAX_FORCE);
+      this.applyForce(steer);
+    }
+  }
+
+  update() {
+    this.wander();
+    this.wallAvoidance();
+
+    this.vel.add(this.acc);
+    this.vel.limit(FISH_SPEED);
+    this.pos.add(this.vel);
+    this.acc.mult(0);
+
+    this.energy -= BASE_COST;
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = this.energy > 50 ? '#4fc3f7' : '#ff6b6b';
+    ctx.beginPath();
+    ctx.arc(this.pos.x, this.pos.y, FISH_SIZE, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  isAlive() {
+    return this.energy > 0;
+  }
+}
 
 // 初期化
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -7,11 +79,28 @@ const ctx = canvas.getContext('2d')!;
 canvas.width = WIDTH;
 canvas.height = HEIGHT;
 
+let fishes: Fish[] = [];
+for (let i = 0; i < FISH_COUNT; i++) {
+  fishes.push(new Fish(Math.random() * WIDTH, Math.random() * HEIGHT));
+}
+
 // メインループ
 function loop() {
   // 背景クリア
   ctx.fillStyle = '#0f3460';
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // 魚の更新と描画
+  fishes = fishes.filter(fish => fish.isAlive());
+  fishes.forEach(fish => {
+    fish.update();
+    fish.draw(ctx);
+  });
+
+  // 情報表示
+  ctx.fillStyle = '#fff';
+  ctx.font = '16px monospace';
+  ctx.fillText(`Fish: ${fishes.length}`, 10, 20);
 
   requestAnimationFrame(loop);
 }
