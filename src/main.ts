@@ -39,13 +39,15 @@ class Fish {
   acc: Vector;
   energy: number;
   maxEnergy: number;
+  speed: number;
 
-  constructor(x: number, y: number) {
+  constructor(x: number, y: number, energy: number = FISH_ENERGY, speed: number = FISH_SPEED) {
     this.pos = new Vector(x, y);
     this.vel = Vector.random2D();
     this.acc = new Vector();
-    this.energy = FISH_ENERGY;
-    this.maxEnergy = FISH_ENERGY;
+    this.energy = energy;
+    this.maxEnergy = energy;
+    this.speed = speed;
   }
 
   applyForce(force: Vector) {
@@ -54,7 +56,7 @@ class Fish {
 
   seek(target: Vector) {
     const desired = target.copy().sub(this.pos);
-    desired.normalize().mult(FISH_SPEED);
+    desired.normalize().mult(this.speed);
     const steer = desired.sub(this.vel);
     steer.limit(FISH_MAX_FORCE);
     this.applyForce(steer);
@@ -82,13 +84,13 @@ class Fish {
   wallAvoidance() {
     const desired = new Vector();
 
-    if (this.pos.x < WALL_DISTANCE) desired.x = FISH_SPEED;
-    if (this.pos.x > WIDTH - WALL_DISTANCE) desired.x = -FISH_SPEED;
-    if (this.pos.y < WALL_DISTANCE) desired.y = FISH_SPEED;
-    if (this.pos.y > HEIGHT - WALL_DISTANCE) desired.y = -FISH_SPEED;
+    if (this.pos.x < WALL_DISTANCE) desired.x = this.speed;
+    if (this.pos.x > WIDTH - WALL_DISTANCE) desired.x = -this.speed;
+    if (this.pos.y < WALL_DISTANCE) desired.y = this.speed;
+    if (this.pos.y > HEIGHT - WALL_DISTANCE) desired.y = -this.speed;
 
     if (desired.mag() > 0) {
-      desired.normalize().mult(FISH_SPEED);
+      desired.normalize().mult(this.speed);
       const steer = desired.sub(this.vel);
       steer.limit(FISH_MAX_FORCE);
       this.applyForce(steer);
@@ -106,7 +108,7 @@ class Fish {
     this.wallAvoidance();
 
     this.vel.add(this.acc);
-    this.vel.limit(FISH_SPEED);
+    this.vel.limit(this.speed);
     this.pos.add(this.vel);
     this.acc.mult(0);
 
