@@ -22,6 +22,10 @@ const MUTATION_RATE = 0.1;
 const SPEED_MIN = 1;
 const SPEED_MAX = 4;
 
+const popHistory: number[] = [];
+const speedHistory: number[] = [];
+const MAX_HISTORY = 200;
+
 // Foodクラス
 class Food {
   pos: Vector;
@@ -199,11 +203,46 @@ class Fish {
   }
 }
 
+function drawGraph(canvas: HTMLCanvasElement, data: number[], color: string, maxValue: number) {
+  const ctx = canvas.getContext('2d')!;
+  canvas.width = 300;
+  canvas.height = 150;
+  
+  ctx.fillStyle = '#0f3460';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  if (data.length < 2) return;
+  
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  
+  const step = canvas.width / MAX_HISTORY;
+  const startIndex = Math.max(0, data.length - MAX_HISTORY);
+  
+  for (let i = 0; i < data.length - startIndex; i++) {
+    const value = data[startIndex + i];
+    const x = i * step;
+    const y = canvas.height - (value / maxValue) * canvas.height;
+    
+    if (i === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  }
+  
+  ctx.stroke();
+}
+
 // 初期化
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
 canvas.width = WIDTH;
 canvas.height = HEIGHT;
+
+const popGraphCanvas = document.getElementById('popGraph') as HTMLCanvasElement;
+const speedGraphCanvas = document.getElementById('speedGraph') as HTMLCanvasElement;
 
 let fishes: Fish[] = [];
 for (let i = 0; i < FISH_COUNT; i++) {
@@ -216,6 +255,7 @@ for (let i = 0; i < FOOD_COUNT; i++) {
 }
 
 let totalBorn = FISH_COUNT;
+let frameCount = 0;
 
 // メインループ
 function loop() {
@@ -251,13 +291,26 @@ function loop() {
 
   // 統計情報表示
   const avgSpeed = fishes.length > 0 
-    ? (fishes.reduce((sum, f) => sum + f.speed, 0) / fishes.length).toFixed(2)
-    : '0.00';
+    ? fishes.reduce((sum, f) => sum + f.speed, 0) / fishes.length
+    : 0;
   const maxGen = fishes.length > 0 ? Math.max(...fishes.map(f => f.generation)) : 0;
 
-  ctx.fillStyle = '#fff';
-  ctx.font = '16px monospace';
-  ctx.fillText(`Fish: ${fishes.length} | Born: ${totalBorn} | Gen: ${maxGen} | Avg Speed: ${avgSpeed}`, 10, 20);
+  frameCount++;
+  if (frameCount % 10 === 0) {
+    popHistory.push(fishes.length);
+    speedHistory.push(avgSpeed);
+    
+    if (popHistory.length > MAX_HISTORY) popHistory.shift();
+    if (speedHistory.length > MAX_HISTORY) speedHistory.shift();
+    
+    drawGraph(popGraphCanvas, popHistory, '#4fc3f7', 50);
+    drawGraph(speedGraphCanvas, speedHistory, '#ff6b6b', SPEED_MAX);
+  }
+
+  document.getElementById('population')!.textContent = fishes.length.toString();
+  document.getElementById('totalBorn')!.textContent = totalBorn.toString();
+  document.getElementById('maxGen')!.textContent = maxGen.toString();
+  document.getElementById('avgSpeed')!.textContent = avgSpeed.toString();
 
   requestAnimationFrame(loop);
 }
