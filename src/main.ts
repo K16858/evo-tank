@@ -19,6 +19,13 @@ class Food {
     this.pos = new Vector(x, y);
     this.energy = energy;
   }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = '#ffcc00';
+    ctx.beginPath();
+    ctx.arc(this.pos.x, this.pos.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 // Fishクラス
