@@ -10,6 +10,17 @@ const FISH_ENERGY = 100;
 const BASE_COST = 0.1;
 const WALL_DISTANCE = 50;
 
+// Foodクラス
+class Food {
+  pos: Vector;
+  energy: number;
+
+  constructor(x: number, y: number, energy: number = 20) {
+    this.pos = new Vector(x, y);
+    this.energy = energy;
+  }
+}
+
 // Fishクラス
 class Fish {
   pos: Vector;
