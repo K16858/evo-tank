@@ -350,14 +350,17 @@ function loop() {
 }
 
 document.getElementById('avgSpeed')!.parentElement!.addEventListener('click', () => {
-  const labelElement = document.getElementById('statLabel')!; // IDで直接取得！
+  const labelElement = document.getElementById('statLabel')!; 
+  const graphTitleElement = document.getElementById('paramGraphTitle')!;
   
   if (currentStatMode === 'speed') {
     currentStatMode = 'fov';
     labelElement.textContent = 'Avg Fov:';
+    graphTitleElement.textContent = 'Average Fov History';
   } else {
     currentStatMode = 'speed';
     labelElement.textContent = 'Avg Speed:';
+    graphTitleElement.textContent = 'Average Speed History';
   }
 });
 
