@@ -13,8 +13,8 @@ const EAT_DISTANCE = 10;
 const MAX_AGE = 2000;
 const FOOD_DETECTION = 100;
 
-const REPRODUCE_ENERGY = 80;
-const REPRODUCE_COST = 40;
+const BASE_REPRODUCE_ENERGY = 80;
+const BASE_REPRODUCE_COST = 40;
 const MIN_AGE_TO_REPRODUCE = 200;
 const MUTATION_RATE = 0.1;
 const SPEED_MIN = 1;
@@ -129,11 +129,16 @@ class Fish {
   }
 
   reproduce(): Fish | null {
-    if (this.energy < REPRODUCE_ENERGY || this.age < MIN_AGE_TO_REPRODUCE) {
+    const sizeRatio = this.size / FISH_SIZE;
+    const baseRatio = BASE_REPRODUCE_ENERGY / FISH_ENERGY;
+    const reproduceEnergy = Math.min(this.maxEnergy * baseRatio * sizeRatio, this.maxEnergy * 0.8);
+    const reproduceCost = Math.min(this.maxEnergy * (BASE_REPRODUCE_COST / FISH_ENERGY) * sizeRatio, this.maxEnergy * 0.8);
+    
+    if (this.energy < reproduceEnergy || this.age < MIN_AGE_TO_REPRODUCE) {
       return null;
     }
 
-    this.energy -= REPRODUCE_COST;
+    this.energy -= reproduceCost;
 
     // 親の能力を継承 + 変異
     let childSpeed = this.speed;
