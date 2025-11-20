@@ -96,7 +96,7 @@ class Fish {
     const childX = this.pos.x + (Math.random() - 0.5) * 50;
     const childY = this.pos.y + (Math.random() - 0.5) * 50;
 
-    return new Fish(childX, childY, FISH_ENERGY, childSpeed, this.generation + 1);
+    return new Fish(childX, childY, FISH_ENERGY, childSpeed, childFov, this.generation + 1);
   }
 
   getMetabolism(): number {
