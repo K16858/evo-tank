@@ -11,8 +11,6 @@ const BASE_COST = 0.1;
 const WALL_DISTANCE = 50;
 const EAT_DISTANCE = 10;
 const MAX_AGE = 2000;
-
-const FOOD_COUNT = 50;
 const FOOD_DETECTION = 100;
 
 const REPRODUCE_ENERGY = 80;
@@ -23,6 +21,11 @@ const SPEED_MIN = 1;
 const SPEED_MAX = 4;
 const FOV_MIN = 50;
 const FOV_MAX = 200;
+
+const FOODSPOT_COUNT = 3;
+const FOODSPOT_RADIUS = 60;
+const FOODSPOT_SPAWN_RATE = 0.05;
+const FOODSPOT_MAX_FOOD = 10; 
 
 const popHistory: number[] = [];
 const speedHistory: number[] = [];
@@ -46,6 +49,49 @@ class Food {
     ctx.beginPath();
     ctx.arc(this.pos.x, this.pos.y, 3, 0, Math.PI * 2);
     ctx.fill();
+  }
+}
+
+// FoodSpotクラス
+class FoodSpot {
+  pos: Vector;
+  radius: number;
+  foods: Food[] = [];
+  maxFood: number;
+
+  constructor(x: number, y: number, radius: number = FOODSPOT_RADIUS, maxFood: number = FOODSPOT_MAX_FOOD) {
+    this.pos = new Vector(x, y);
+    this.radius = radius;
+    this.maxFood = maxFood;
+  }
+
+  trySpawnFood() {
+    if (this.foods.length < this.maxFood && Math.random() < FOODSPOT_SPAWN_RATE) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.random() * this.radius;
+      const x = this.pos.x + Math.cos(angle) * dist;
+      const y = this.pos.y + Math.sin(angle) * dist;
+      this.foods.push(new Food(x, y));
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = 'rgba(255, 204, 0, 0.1)';
+    ctx.beginPath();
+    ctx.arc(this.pos.x, this.pos.y, this.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 204, 0, 0.3)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  getFoods(): Food[] {
+    return this.foods;
+  }
+
+  removeFood(food: Food) {
+    this.foods = this.foods.filter(f => f !== food);
   }
 }
 
@@ -267,9 +313,11 @@ for (let i = 0; i < FISH_COUNT; i++) {
   fishes.push(new Fish(Math.random() * WIDTH, Math.random() * HEIGHT));
 }
 
-let foods: Food[] = [];
-for (let i = 0; i < FOOD_COUNT; i++) {
-  foods.push(new Food(Math.random() * WIDTH, Math.random() * HEIGHT));
+const foodSpots: FoodSpot[] = [];
+for (let i = 0; i < FOODSPOT_COUNT; i++) {
+  const x = (WIDTH / (FOODSPOT_COUNT + 1)) * (i + 1); // 均等配置
+  const y = HEIGHT / 2 + (Math.random() - 0.5) * 200; // 中央付近にランダム配置
+  foodSpots.push(new FoodSpot(x, y));
 }
 
 let totalBorn = FISH_COUNT;
@@ -281,19 +329,28 @@ function loop() {
   ctx.fillStyle = '#0f3460';
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  foods.forEach(food => food.draw(ctx));
+  foodSpots.forEach(spot => {
+    spot.draw(ctx);
+    spot.trySpawnFood();
+  });
+
+  const allFoods: Food[] = [];
+  foodSpots.forEach(spot => {
+    allFoods.push(...spot.getFoods());
+  });
+
+  allFoods.forEach(food => food.draw(ctx));
 
   // Fishの更新と描画
   fishes = fishes.filter(fish => fish.isAlive());
   const newFishes: Fish[] = [];
 
   fishes.forEach(fish => {
-    fish.update(foods);
+    fish.update(allFoods);
 
-    const eaten = fish.tryEat(foods);
+    const eaten = fish.tryEat(allFoods);
     if (eaten) {
-      foods = foods.filter(f => f !== eaten);
-      foods.push(new Food(Math.random() * WIDTH, Math.random() * HEIGHT));
+      foodSpots.forEach(spot => spot.removeFood(eaten));
     }
 
     const child = fish.reproduce();
