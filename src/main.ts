@@ -21,6 +21,8 @@ const SPEED_MIN = 1;
 const SPEED_MAX = 4;
 const FOV_MIN = 50;
 const FOV_MAX = 200;
+const SIZE_MIN = 3;
+const SIZE_MAX = 8;
 
 const FOODSPOT_COUNT = 6;
 const FOODSPOT_RADIUS = 80;
@@ -30,9 +32,10 @@ const FOODSPOT_MAX_FOOD = 10;
 const popHistory: number[] = [];
 const speedHistory: number[] = [];
 const fovHistory: number[] = [];
+const sizeHistory: number[] = [];
 const MAX_HISTORY = 200;
 
-let currentStatMode: 'speed' | 'fov' = 'speed';
+let currentStatMode: 'speed' | 'fov' | 'size' = 'speed';
 
 // Foodクラス
 class Food {
@@ -104,10 +107,11 @@ class Fish {
   maxEnergy: number;
   speed: number;
   fov: number;
+  size: number;
   age: number;
   generation: number;
 
-  constructor(x: number, y: number, energy: number = FISH_ENERGY, speed: number = FISH_SPEED, fov: number = FOOD_DETECTION, generation: number = 0) {
+  constructor(x: number, y: number, energy: number = FISH_ENERGY, speed: number = FISH_SPEED, fov: number = FOOD_DETECTION, size: number = FISH_SIZE, generation: number = 0) {
     this.pos = new Vector(x, y);
     this.vel = Vector.random2D();
     this.acc = new Vector();
@@ -115,6 +119,7 @@ class Fish {
     this.maxEnergy = energy;
     this.speed = speed;
     this.fov = fov;
+    this.size = size;
     this.age = 0;
     this.generation = generation;
   }
@@ -139,14 +144,23 @@ class Fish {
       childFov = Math.max(FOV_MIN, Math.min(FOV_MAX, childFov));
     }
 
+    let childSize = this.size;
+    if (Math.random() < MUTATION_RATE) {
+      childSize += (Math.random() - 0.5) * 1; // ±0.5の変異
+      childSize = Math.max(SIZE_MIN, Math.min(SIZE_MAX, childSize));
+    }
+
     const childX = this.pos.x + (Math.random() - 0.5) * 50;
     const childY = this.pos.y + (Math.random() - 0.5) * 50;
 
-    return new Fish(childX, childY, FISH_ENERGY, childSpeed, childFov, this.generation + 1);
+    return new Fish(childX, childY, FISH_ENERGY, childSpeed, childFov, childSize, this.generation + 1);
   }
 
   getMetabolism(): number {
-    return BASE_COST + (this.speed * this.speed * 0.025) + (this.fov * 0.001);
+    return BASE_COST + 
+           (this.speed * this.speed * 0.025) + 
+           (this.fov * 0.001) + 
+           (this.size * this.size * 0.01);
   }
 
   applyForce(force: Vector) {
@@ -218,7 +232,8 @@ class Fish {
   tryEat(foods: Food[]): Food | null {
     for (const food of foods) {
       const dist = this.pos.copy().sub(food.pos).mag();
-      if (dist < EAT_DISTANCE) {
+      const eatRange = EAT_DISTANCE + (this.size - FISH_SIZE);
+      if (dist < eatRange) {
         if (this.energy + food.energy <= this.maxEnergy) {
           this.energy += food.energy;
         }
@@ -247,9 +262,9 @@ class Fish {
     ctx.fillStyle = `rgb(${r}, 150, ${b})`;
 
     ctx.beginPath();
-    ctx.moveTo(FISH_SIZE * 2, 0);
-    ctx.lineTo(-FISH_SIZE, FISH_SIZE);
-    ctx.lineTo(-FISH_SIZE, -FISH_SIZE);
+    ctx.moveTo(this.size * 2, 0);
+    ctx.lineTo(-this.size, this.size);
+    ctx.lineTo(-this.size, -this.size);
     ctx.closePath();
     ctx.fill();
 
@@ -371,6 +386,9 @@ function loop() {
   const avgFov = fishes.length > 0 
     ? fishes.reduce((sum, f) => sum + f.fov, 0) / fishes.length
     : 0;
+  const avgSize = fishes.length > 0
+    ? fishes.reduce((sum, f) => sum + f.size, 0) / fishes.length
+    : 0;
   const maxGen = fishes.length > 0 ? Math.max(...fishes.map(f => f.generation)) : 0;
 
   frameCount++;
@@ -378,6 +396,7 @@ function loop() {
     popHistory.push(fishes.length);
     speedHistory.push(avgSpeed);
     fovHistory.push(avgFov);
+    sizeHistory.push(avgSize);
     
     if (popHistory.length > MAX_HISTORY) popHistory.shift();
     if (speedHistory.length > MAX_HISTORY) speedHistory.shift();
@@ -389,6 +408,8 @@ function loop() {
       drawGraph(speedGraphCanvas, speedHistory, '#ff6b6b', SPEED_MAX);
     } else if (currentStatMode === 'fov') {
       drawGraph(speedGraphCanvas, fovHistory, '#00ff88', FOV_MAX);
+    } else if (currentStatMode === 'size') {
+      drawGraph(speedGraphCanvas, sizeHistory, '#ffaa00', SIZE_MAX);
     }
   }
 
@@ -401,6 +422,8 @@ function loop() {
     statElement.textContent = avgSpeed.toFixed(2);
   } else if (currentStatMode === 'fov') {
     statElement.textContent = avgFov.toFixed(1);
+  } else if (currentStatMode === 'size') {
+    statElement.textContent = avgSize.toFixed(1);
   }
 
   requestAnimationFrame(loop);
@@ -414,6 +437,10 @@ document.getElementById('avgSpeed')!.parentElement!.addEventListener('click', ()
     currentStatMode = 'fov';
     labelElement.textContent = 'Avg Fov:';
     graphTitleElement.textContent = 'Average Fov History';
+  } else if (currentStatMode === 'fov') {
+    currentStatMode = 'size';
+    labelElement.textContent = 'Avg Size:';
+    graphTitleElement.textContent = 'Average Size History';
   } else {
     currentStatMode = 'speed';
     labelElement.textContent = 'Avg Speed:';
