@@ -2,7 +2,7 @@ import { Vector } from './Vector';
 
 const WIDTH = 800;
 const HEIGHT = 600;
-const FISH_COUNT = 3;
+const FISH_COUNT = 10;
 const FISH_SIZE = 5;
 const FISH_SPEED = 2;
 const FISH_MAX_FORCE = 0.1;
@@ -100,7 +100,7 @@ class Fish {
   }
 
   getMetabolism(): number {
-    return BASE_COST + (this.speed * this.speed * 0.05) + (this.fov * 0.002);
+    return BASE_COST + (this.speed * this.speed * 0.025) + (this.fov * 0.001);
   }
 
   applyForce(force: Vector) {
