@@ -7,7 +7,7 @@ const FISH_SIZE = 5;
 const FISH_SPEED = 2;
 const FISH_MAX_FORCE = 0.1;
 const FISH_ENERGY = 100;
-const BASE_COST = 0.1;
+const BASE_COST = 0.05;
 const WALL_DISTANCE = 50;
 const EAT_DISTANCE = 10;
 const MAX_AGE = 2000;
@@ -164,7 +164,7 @@ class Fish {
     return BASE_COST + 
            (this.speed * this.speed * 0.025) + 
            (this.fov * 0.001) + 
-           (this.size * this.size * 0.01);
+           (this.size * this.size * 0.001);
   }
 
   applyForce(force: Vector) {
