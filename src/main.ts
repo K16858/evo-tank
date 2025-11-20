@@ -22,8 +22,8 @@ const SPEED_MAX = 4;
 const FOV_MIN = 50;
 const FOV_MAX = 200;
 
-const FOODSPOT_COUNT = 3;
-const FOODSPOT_RADIUS = 60;
+const FOODSPOT_COUNT = 6;
+const FOODSPOT_RADIUS = 80;
 const FOODSPOT_SPAWN_RATE = 0.05;
 const FOODSPOT_MAX_FOOD = 10; 
 
