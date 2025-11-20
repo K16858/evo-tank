@@ -26,7 +26,10 @@ const FOV_MAX = 200;
 
 const popHistory: number[] = [];
 const speedHistory: number[] = [];
+const fovHistory: number[] = [];
 const MAX_HISTORY = 200;
+
+let currentStatMode: 'speed' | 'fov' = 'speed';
 
 // Foodクラス
 class Food {
@@ -182,6 +185,11 @@ class Fish {
 
   draw(ctx: CanvasRenderingContext2D) {
     const angle = Math.atan2(this.vel.y, this.vel.x);
+
+    // ctx.fillStyle = 'rgba(100, 200, 255, 0.05)';
+    // ctx.beginPath();
+    // ctx.arc(this.pos.x, this.pos.y, this.fov, 0, Math.PI * 2);
+    // ctx.fill();
     
     ctx.save();
     ctx.translate(this.pos.x, this.pos.y);
@@ -303,26 +311,54 @@ function loop() {
   const avgSpeed = fishes.length > 0 
     ? fishes.reduce((sum, f) => sum + f.speed, 0) / fishes.length
     : 0;
+  const avgFov = fishes.length > 0 
+    ? fishes.reduce((sum, f) => sum + f.fov, 0) / fishes.length
+    : 0;
   const maxGen = fishes.length > 0 ? Math.max(...fishes.map(f => f.generation)) : 0;
 
   frameCount++;
   if (frameCount % 10 === 0) {
     popHistory.push(fishes.length);
     speedHistory.push(avgSpeed);
+    fovHistory.push(avgFov);
     
     if (popHistory.length > MAX_HISTORY) popHistory.shift();
     if (speedHistory.length > MAX_HISTORY) speedHistory.shift();
+    if (fovHistory.length > MAX_HISTORY) fovHistory.shift();
     
     drawGraph(popGraphCanvas, popHistory, '#4fc3f7', 50);
-    drawGraph(speedGraphCanvas, speedHistory, '#ff6b6b', SPEED_MAX);
+
+    if (currentStatMode === 'speed') {
+      drawGraph(speedGraphCanvas, speedHistory, '#ff6b6b', SPEED_MAX);
+    } else if (currentStatMode === 'fov') {
+      drawGraph(speedGraphCanvas, fovHistory, '#00ff88', FOV_MAX);
+    }
   }
 
   document.getElementById('population')!.textContent = fishes.length.toString();
   document.getElementById('totalBorn')!.textContent = totalBorn.toString();
   document.getElementById('maxGen')!.textContent = maxGen.toString();
-  document.getElementById('avgSpeed')!.textContent = avgSpeed.toFixed(2);
+
+  const statElement = document.getElementById('avgSpeed')!;
+  if (currentStatMode === 'speed') {
+    statElement.textContent = avgSpeed.toFixed(2);
+  } else if (currentStatMode === 'fov') {
+    statElement.textContent = avgFov.toFixed(1);
+  }
 
   requestAnimationFrame(loop);
 }
+
+document.getElementById('avgSpeed')!.parentElement!.addEventListener('click', () => {
+  const labelElement = document.getElementById('statLabel')!; // IDで直接取得！
+  
+  if (currentStatMode === 'speed') {
+    currentStatMode = 'fov';
+    labelElement.textContent = 'Avg Fov:';
+  } else {
+    currentStatMode = 'speed';
+    labelElement.textContent = 'Avg Speed:';
+  }
+});
 
 loop();
