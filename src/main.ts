@@ -21,6 +21,8 @@ const MIN_AGE_TO_REPRODUCE = 200;
 const MUTATION_RATE = 0.1;
 const SPEED_MIN = 1;
 const SPEED_MAX = 4;
+const FOV_MIN = 50;
+const FOV_MAX = 200;
 
 const popHistory: number[] = [];
 const speedHistory: number[] = [];
@@ -52,16 +54,18 @@ class Fish {
   energy: number;
   maxEnergy: number;
   speed: number;
+  fov: number;
   age: number;
   generation: number;
 
-  constructor(x: number, y: number, energy: number = FISH_ENERGY, speed: number = FISH_SPEED, generation: number = 0) {
+  constructor(x: number, y: number, energy: number = FISH_ENERGY, speed: number = FISH_SPEED, fov: number = FOOD_DETECTION, generation: number = 0) {
     this.pos = new Vector(x, y);
     this.vel = Vector.random2D();
     this.acc = new Vector();
     this.energy = energy;
     this.maxEnergy = energy;
     this.speed = speed;
+    this.fov = fov;
     this.age = 0;
     this.generation = generation;
   }
@@ -73,11 +77,17 @@ class Fish {
 
     this.energy -= REPRODUCE_COST;
 
-    // 親のスピードを継承 + 変異
+    // 親の能力を継承 + 変異
     let childSpeed = this.speed;
     if (Math.random() < MUTATION_RATE) {
       childSpeed += (Math.random() - 0.5) * 0.5; // ±0.25の変異
       childSpeed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, childSpeed)); // 範囲制限
+    }
+
+    let childFov = this.fov;
+    if (Math.random() < MUTATION_RATE) {
+      childFov += (Math.random() - 0.5) * 20; // ±10の変異
+      childFov = Math.max(FOV_MIN, Math.min(FOV_MAX, childFov));
     }
 
     const childX = this.pos.x + (Math.random() - 0.5) * 50;
@@ -87,7 +97,7 @@ class Fish {
   }
 
   getMetabolism(): number {
-    return BASE_COST + (this.speed * this.speed * 0.05);
+    return BASE_COST + (this.speed * this.speed * 0.05) + (this.fov * 0.002);
   }
 
   applyForce(force: Vector) {
@@ -104,7 +114,7 @@ class Fish {
 
   findNearestFood(foods: Food[]): Food | null {
     let nearest: Food | null = null;
-    let minDist = FOOD_DETECTION;
+    let minDist = this.fov;
 
     for (const food of foods) {
       const dist = this.pos.copy().sub(food.pos).mag();
