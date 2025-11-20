@@ -27,7 +27,11 @@ const SIZE_MAX = 8;
 const FOODSPOT_COUNT = 6;
 const FOODSPOT_RADIUS = 80;
 const FOODSPOT_SPAWN_RATE = 0.05;
-const FOODSPOT_MAX_FOOD = 10; 
+const FOODSPOT_MAX_FOOD = 10;
+
+const PREDATION_SIZE_RATIO = 1.5;
+const PREDATION_DETECTION_RANGE = 120;
+const PREDATION_ENERGY_GAIN_RATIO = 0.8; 
 
 const popHistory: number[] = [];
 const speedHistory: number[] = [];
@@ -146,7 +150,7 @@ class Fish {
 
     let childSize = this.size;
     if (Math.random() < MUTATION_RATE) {
-      childSize += (Math.random() - 0.5) * 1; // ±0.5の変異
+      childSize += (Math.random() - 0.5) * 5; // ±2.5の変異
       childSize = Math.max(SIZE_MIN, Math.min(SIZE_MAX, childSize));
     }
 
@@ -189,6 +193,52 @@ class Fish {
     return nearest;
   }
 
+  canEat(target: Fish): boolean {
+    return this.size > target.size * PREDATION_SIZE_RATIO;
+  }
+
+  findNearestPrey(fishes: Fish[]): Fish | null {
+    let nearest: Fish | null = null;
+    let minDist = PREDATION_DETECTION_RANGE;
+
+    for (const fish of fishes) {
+      if (fish === this) continue;
+      if (!this.canEat(fish)) continue;
+
+      const dist = this.pos.copy().sub(fish.pos).mag();
+      if (dist < minDist) {
+        minDist = dist;
+        nearest = fish;
+      }
+    }
+    return nearest;
+  }
+
+  findNearestPredator(fishes: Fish[]): Fish | null {
+    let nearest: Fish | null = null;
+    let minDist = this.fov;
+
+    for (const fish of fishes) {
+      if (fish === this) continue;
+      if (!fish.canEat(this)) continue;
+
+      const dist = this.pos.copy().sub(fish.pos).mag();
+      if (dist < minDist) {
+        minDist = dist;
+        nearest = fish;
+      }
+    }
+    return nearest;
+  }
+
+  flee(target: Vector) {
+    const desired = this.pos.copy().sub(target);
+    desired.normalize().mult(this.speed);
+    const steer = desired.sub(this.vel);
+    steer.limit(FISH_MAX_FORCE);
+    this.applyForce(steer);
+  }
+
   wander() {
     const force = Vector.random2D().mult(0.1);
     this.applyForce(force);
@@ -210,12 +260,22 @@ class Fish {
     }
   }
 
-  update(foods: Food[]) {
-    const target = this.findNearestFood(foods);
-    if (target) {
-      this.seek(target.pos);
+  update(foods: Food[], fishes: Fish[]) {
+    const predator = this.findNearestPredator(fishes);
+    if (predator) {
+      this.flee(predator.pos);
     } else {
-      this.wander();
+      const prey = this.findNearestPrey(fishes);
+      if (prey) {
+        this.seek(prey.pos);
+      } else {
+        const food = this.findNearestFood(foods);
+        if (food) {
+          this.seek(food.pos);
+        } else {
+          this.wander();
+        }
+      }
     }
 
     this.wallAvoidance();
@@ -238,7 +298,23 @@ class Fish {
           this.energy += food.energy;
         }
 
-        return food; // 食べたFoodを返す
+        return food;
+      }
+    }
+    return null;
+  }
+
+  tryEatFish(fishes: Fish[]): Fish | null {
+    for (const fish of fishes) {
+      if (fish === this) continue;
+      if (!this.canEat(fish)) continue;
+
+      const dist = this.pos.copy().sub(fish.pos).mag();
+      const eatRange = EAT_DISTANCE + (this.size - FISH_SIZE);
+      if (dist < eatRange) {
+        const energyGain = fish.size * 10 * PREDATION_ENERGY_GAIN_RATIO;
+        this.energy = Math.min(this.energy + energyGain, this.maxEnergy);
+        return fish;
       }
     }
     return null;
@@ -336,6 +412,7 @@ for (let i = 0; i < FOODSPOT_COUNT; i++) {
 }
 
 let totalBorn = FISH_COUNT;
+let totalPredated = 0;
 let frameCount = 0;
 
 // メインループ
@@ -361,11 +438,17 @@ function loop() {
   const newFishes: Fish[] = [];
 
   fishes.forEach(fish => {
-    fish.update(allFoods);
+    fish.update(allFoods, fishes);
 
-    const eaten = fish.tryEat(allFoods);
-    if (eaten) {
-      foodSpots.forEach(spot => spot.removeFood(eaten));
+    const eatenFood = fish.tryEat(allFoods);
+    if (eatenFood) {
+      foodSpots.forEach(spot => spot.removeFood(eatenFood));
+    }
+
+    const eatenFish = fish.tryEatFish(fishes);
+    if (eatenFish) {
+      fishes = fishes.filter(f => f !== eatenFish);
+      totalPredated++;
     }
 
     const child = fish.reproduce();
